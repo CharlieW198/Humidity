@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indoor vs Salford</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical instrument for a damp-prone house
+   IDEA: a wall hygrometer — two dials, inside and out, with the wall between them
+   PICTURE: side-by-side readouts with a wall cross-section showing surface risk
+   COLOUR and TYPE: navy ground, cool teal for outside, warm amber-red for inside; Red Hat
+   LAYOUT: room tabs, two big panels, verdict strip, details, 12h airing chart */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6fb,#0b1433);--card:light-dark(#ffffff,#121d45);--ink:light-dark(#0b1433,#eef1fb);
+--mute:light-dark(#5a6488,#9aa5cc);--line:light-dark(#dde2ef,#24306a);
+--out:#2fa9b3;--in:#e8452c;--good:#2e9e62;--warn:#d99a12;--bad:#e8452c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,14px)}
+h1{font:800 clamp(28px,5vw,40px)/1.05 "Red Hat Display",sans-serif;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{font:500 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--out);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.lab{font-size:13px;color:var(--mute);font-weight:500;margin:0 0 6px}
+.big{font:800 clamp(38px,8vw,60px)/1 "Red Hat Display",sans-serif;white-space:nowrap}
+.big small{font-size:.45em;font-weight:600;color:var(--mute)}
+.in .big{color:var(--in)}.out .big{color:var(--out)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.row:first-of-type{border-top:0}.row b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctl{margin:12px 0 4px}
+.ctl label{display:flex;justify-content:space-between;font-size:14px;font-weight:500}
+input[type=range]{width:100%;height:44px;accent-color:var(--in)}
+.num{display:flex;gap:8px;margin-top:4px}
+.num input{width:100%;font:16px "Red Hat Text",sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.status{font-size:13px;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.status button{font:500 14px "Red Hat Text",sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.verdicts{display:grid;gap:10px;margin:14px 0}
+.v{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;margin-top:5px}
+.v h3{margin:0;font:700 17px "Red Hat Display",sans-serif}.v p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.wall{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+select{font:16px "Red Hat Text",sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.fig{position:relative;height:190px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.thr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.thr>div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.thr .lab{font-size:13px;margin:0 0 2px}
+.tv{font:800 26px/1.1 "Red Hat Display",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+#thM{color:var(--warn)}#thC{color:var(--bad)}
+.manual{display:none;margin-top:10px}.manual.on{display:block}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.wall{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Indoor vs outside, Salford</h1>
+<p class="sub">Set a room's reading. Live outdoor conditions come from Open-Meteo.</p>
+
+<div class="tabs" id="tabs" role="group" aria-label="Room"></div>
+
+<div class="grid">
+  <section class="card in" aria-label="Indoor">
+    <p class="lab" id="roomName">Indoor</p>
+    <div class="big"><span id="inT">–</span><small>°C</small> <span id="inH">–</span><small>%</small></div>
+    <div class="ctl"><label for="tR">Temperature <span id="tLab"></span></label>
+      <input type="range" id="tR" min="5" max="30" step="0.1"></div>
+    <div class="ctl"><label for="hR">Relative humidity <span id="hLab"></span></label>
+      <input type="range" id="hR" min="20" max="95" step="1"></div>
+    <div class="num"><input id="tN" type="number" inputmode="decimal" step="0.1" aria-label="Indoor temperature °C"><input id="hN" type="number" inputmode="numeric" step="1" aria-label="Indoor humidity %"></div>
+    <div style="margin-top:10px">
+      <div class="row"><span>Dew point</span><b id="inDp">–</b></div>
+      <div class="row"><span>Water in the air</span><b id="inAh">–</b></div>
+    </div>
+    <div class="thr">
+      <div><p class="lab">Mould risk on surfaces colder than</p><div class="tv" id="thM">–</div></div>
+      <div><p class="lab">Condensation on surfaces colder than</p><div class="tv" id="thC">–</div></div>
+    </div>
+  </section>
+  <section class="card out" aria-label="Outdoor">
+    <p class="lab">Outside, Salford <span id="wx"></span></p>
+    <div class="big"><span id="oT">–</span><small>°C</small> <span id="oH">–</span><small>%</small></div>
+    <div style="margin-top:14px">
+      <div class="row"><span>Dew point</span><b id="oDp">–</b></div>
+      <div class="row"><span>Water in the air</span><b id="oAh">–</b></div>
+      <div class="row"><span>Outside air once warmed to room temp</span><b id="oWarm">–</b></div>
+      <div class="row"><span>Wind</span><b id="oW">–</b></div>
+    </div>
+    <div class="status"><span id="st">Loading live weather…</span><button id="rf" type="button">Refresh</button></div>
+    <div class="manual" id="man">
+      <p class="lab">Couldn't reach the weather service. Enter outdoor values instead:</p>
+      <div class="num"><input id="moT" type="number" step="0.1" placeholder="°C" aria-label="Outdoor temperature °C"><input id="moH" type="number" step="1" placeholder="%" aria-label="Outdoor humidity %"></div>
+    </div>
+  </section>
+</div>
+
+<div class="verdicts" id="verd"></div>
+
+<section class="card">
+  <div class="wall">
+    <div><p class="lab" style="margin:0">Coldest surface in the room</p>
+    <div id="surf" style="font-size:15px"></div></div>
+    <select id="fs" aria-label="Surface type">
+      <option value="0.9">Well-insulated wall</option>
+      <option value="0.8">Ordinary external wall</option>
+      <option value="0.75" selected>Cold corner or behind furniture</option>
+      <option value="0.65">Window frame or reveal</option>
+    </select>
+  </div>
+</section>
+
+<section class="card" style="margin-top:14px">
+  <p class="lab" style="margin:0">Next 12 hours: water in outside air vs this room (g/m³)</p>
+  <div class="fig"><svg id="ch" role="img" aria-label="Outdoor absolute humidity forecast compared with indoor"></svg></div>
+  <p id="best" style="margin:6px 0 0;font-size:15px"></p>
+</section>
+
+<p class="note">Relative humidity alone can't say whether airing helps: cold outside air at 90% often holds less water than warm indoor air at 55%. This compares absolute humidity, and estimates surface conditions using the BRE temperature-factor method (mould risk when a surface sits above about 80% RH). Estimates, not measurements.</p>
+</div>
+
+<script>
+{
+const ROOMS=["Living room","Master bedroom","Spare room"];
+const LAT=53.4875,LON=-2.2901;
+const $=id=>document.getElementById(id);
+let store={};try{store=JSON.parse(localStorage.getItem("ivs")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("ivs",JSON.stringify(store))}catch(e){}};
+let room=store.room&&ROOMS.includes(store.room)?store.room:ROOMS[0];
+const vals=r=>store[r]||{t:20,h:55};
+let out=null,hourly=[];
+
+const es=T=>6.112*Math.exp(17.62*T/(243.12+T));
+const ea=(T,h)=>h/100*es(T);
+const dp=e=>{const g=Math.log(e/6.112);return 243.12*g/(17.62-g)};
+const ah=(T,e)=>216.7*e/(273.15+T);
+const f1=x=>(Math.round(x*10)/10).toFixed(1);
+const WX={0:"clear",1:"mostly clear",2:"partly cloudy",3:"overcast",45:"fog",48:"fog",51:"drizzle",53:"drizzle",55:"drizzle",61:"rain",63:"rain",65:"heavy rain",71:"snow",73:"snow",75:"heavy snow",80:"showers",81:"showers",82:"heavy showers",95:"thunder"};
+
+$("tabs").innerHTML=ROOMS.map(r=>`<button type="button" data-r="${r}">${r}</button>`).join("");
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;room=b.dataset.r;store.room=room;save();load()});
+
+function load(){
+  const v=vals(room);
+  for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.dataset.r===room);
+  $("roomName").textContent=room;
+  $("tR").value=v.t;$("hR").value=v.h;$("tN").value=v.t;$("hN").value=v.h;render();
+}
+function setVals(t,h){
+  t=Math.min(35,Math.max(0,t));h=Math.min(100,Math.max(1,h));
+  store[room]={t,h};save();render();
+}
+$("tR").addEventListener("input",e=>{$("tN").value=e.target.value;setVals(+e.target.value,+$("hR").value)});
+$("hR").addEventListener("input",e=>{$("hN").value=e.target.value;setVals(+$("tR").value,+e.target.value)});
+$("tN").addEventListener("change",e=>{const t=parseFloat(e.target.value);if(!isNaN(t)){$("tR").value=t;setVals(t,+$("hR").value)}});
+$("hN").addEventListener("change",e=>{const h=parseFloat(e.target.value);if(!isNaN(h)){$("hR").value=h;setVals(+$("tR").value,h)}});
+$("fs").addEventListener("change",render);
+for(const id of["moT","moH"])$(id).addEventListener("input",()=>{
+  const t=parseFloat($("moT").value),h=parseFloat($("moH").value);
+  if(!isNaN(t)&&!isNaN(h)){out={t,h,w:null,code:null};render()}
+});
+
+function verdict(c,title,text){return `<div class="v"><span class="dot" style="background:var(--${c})"></span><div><h3>${title}</h3><p>${text}</p></div></div>`}
+
+function render(){
+  const {t,h}=vals(room);
+  const e=ea(t,h),ahIn=ah(t,e);
+  $("inT").textContent=f1(t);$("inH").textContent=Math.round(h);
+  $("tLab").textContent=f1(t)+" °C";$("hLab").textContent=Math.round(h)+" %";
+  $("inDp").textContent=f1(dp(e))+" °C";$("inAh").textContent=f1(ahIn)+" g/m³";
+  const tMould=dp(e/0.8),tCond=dp(e);
+  $("thM").textContent=f1(tMould)+" °C";$("thC").textContent=f1(tCond)+" °C";
+  const V=[];
+  if(h<40)V.push(verdict("warn","Indoor air is dry","Below 40% can irritate eyes and throat."));
+  else if(h<=60)V.push(verdict("good","Indoor humidity is comfortable","40–60% is the healthy range."));
+  else if(h<=70)V.push(verdict("warn","Indoor humidity is elevated","Above 60% for long spells feeds condensation and dust mites."));
+  else V.push(verdict("bad","Indoor humidity is high","Above 70% means a real damp and mould risk on cold surfaces."));
+
+  const f=+$("fs").value;
+  if(out){
+    const eo=ea(out.t,out.h),ahOut=ah(out.t,eo);
+    $("oT").textContent=f1(out.t);$("oH").textContent=Math.round(out.h);
+    $("oDp").textContent=f1(dp(eo))+" °C";$("oAh").textContent=f1(ahOut)+" g/m³";
+    $("oWarm").textContent=Math.round(Math.min(100,eo/es(t)*100))+" %";
+    $("oW").textContent=out.w==null?"–":Math.round(out.w)+" km/h";
+    $("wx").textContent=out.code!=null&&WX[out.code]?"· "+WX[out.code]:"";
+    const d=ahIn-ahOut;
+    if(d>1.5)V.push(verdict("good","Airing will dry this room",`Outside air holds ${f1(ahOut)} g/m³ against ${f1(ahIn)} indoors. Warmed to ${f1(t)} °C it would sit near ${Math.round(eo/es(t)*100)}% RH. A short, wide-open window (5–10 min) swaps air without chilling the walls.`));
+    else if(d>0.3)V.push(verdict("warn","Airing helps a little",`Outside holds only slightly less water (${f1(ahOut)} vs ${f1(ahIn)} g/m³). The dehumidifier will do more.`));
+    else V.push(verdict("bad","Airing won't dry this room",`Outside air holds as much or more water (${f1(ahOut)} vs ${f1(ahIn)} g/m³). Keep windows shut and use the dehumidifier.`));
+    const Ts=out.t+f*(t-out.t),sRH=e/es(Ts)*100;
+    const sc=sRH>=100?"bad":sRH>=80?"bad":sRH>=70?"warn":"good";
+    const st=sRH>=100?"Condensation forming":sRH>=80?"Mould risk":sRH>=70?"Borderline":"Low risk";
+    const oM=(tMould-f*t)/(1-f);
+    const oTxt=oM>=t?"at any outdoor temperature at these room settings":oM<-30?"only in extreme cold":`once it drops below <b>${f1(oM)} °C</b> outside`;
+    $("surf").innerHTML=`Estimated <b>${f1(Ts)} °C</b> at <b>${Math.round(Math.min(sRH,100))}% RH</b> · <span style="color:var(--${sc});font-weight:700">${st}</span><br>Needs to stay above <b>${f1(tMould)} °C</b> to avoid mould. This surface gets that cold ${oTxt}.`;
+    if(sRH>=80){
+      const hMax=Math.floor(0.8*es(Ts)/es(t)*100);
+      V.push(verdict("bad",sRH>=100?"Condensation likely on cold surfaces":"Mould risk on cold surfaces",`At ${f1(out.t)} °C outside, the coldest spots reach about ${f1(Ts)} °C. Keep this room below roughly ${hMax}% RH at ${f1(t)} °C to stay safe.`));
+    }
+  }else{$("surf").textContent="Waiting for outdoor data."}
+  $("verd").innerHTML=V.join("");
+  draw();
+}
+
+const ch=$("ch");
+function draw(){
+  const W=ch.clientWidth,H=ch.clientHeight;
+  if(!hourly.length||!W){ch.innerHTML="";$("best").textContent=out?"":"";return}
+  const {t,h}=vals(room);const inA=ah(t,ea(t,h));
+  const pts=hourly.map(p=>({...p,a:ah(p.t,ea(p.t,p.h))}));
+  const mx=Math.max(inA,...pts.map(p=>p.a))*1.15,mn=0;
+  const L=34,R=10,T=10,B=24,iw=W-L-R,ih=H-T-B;
+  const x=i=>L+i*iw/(pts.length-1),y=v=>T+ih-(v-mn)/(mx-mn)*ih;
+  const narrow=W<520;
+  let s="";
+  for(const v of[0,mx/2]){s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v)}</text>`}
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(inA)}" y2="${y(inA)}" stroke="var(--in)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s+=`<text x="${W-R}" y="${y(inA)-6}" text-anchor="end" font-size="12" fill="var(--in)" font-weight="700">${room} ${f1(inA)}</text>`;
+  s+=`<path d="${pts.map((p,i)=>(i?"L":"M")+x(i)+" "+y(p.a)).join("")}" fill="none" stroke="var(--out)" stroke-width="3" stroke-linejoin="round"/>`;
+  pts.forEach((p,i)=>{if(i%(narrow?3:2)===0)s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${p.lab}</text>`});
+  const bi=pts.reduce((b,p,i)=>p.a<pts[b].a?i:b,0);
+  s+=`<circle cx="${x(bi)}" cy="${y(pts[bi].a)}" r="5" fill="var(--out)" stroke="var(--card)" stroke-width="2"/>`;
+  ch.innerHTML=s;
+  $("best").innerHTML=pts[bi].a<inA-1.5?`Driest outside air: <b>${pts[bi].lab}</b> (${f1(pts[bi].a)} g/m³) — the best time to air.`:`Outside air stays about as moist as this room for the next 12 hours, so airing won't help much.`;
+}
+const ro=new ResizeObserver(draw);ro.observe(ch);
+
+async function fetchWx(){
+  $("st").textContent="Loading live weather…";
+  try{
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m&forecast_hours=13&timezone=Europe%2FLondon`;
+    const r=await fetch(u);if(!r.ok)throw new Error(r.status);
+    const j=await r.json(),c=j.current;
+    out={t:+c.temperature_2m,h:+c.relative_humidity_2m,w:+c.wind_speed_10m,code:+c.weather_code};
+    hourly=(j.hourly.time||[]).map((tm,i)=>({lab:String(tm).slice(11,16),t:+j.hourly.temperature_2m[i],h:+j.hourly.relative_humidity_2m[i]})).filter(p=>!isNaN(p.t)&&!isNaN(p.h));
+    $("st").textContent="Live · updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+    $("man").classList.remove("on");
+  }catch(err){
+    $("st").textContent="Live weather unavailable.";$("man").classList.add("on");
+  }
+  render();
+}
+$("rf").addEventListener("click",fetchWx);
+load();fetchWx();setInterval(fetchWx,15*60*1000);
+}
+</script>
+</body>
+</html>
